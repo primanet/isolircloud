@@ -22,14 +22,14 @@
                     <h2 id="isp-name">Layanan Internet</h2>
                     <span class="status-badge" id="status-badge">
                         <span class="badge-dot"></span>
-                        AKSES DIISOLIR
+                        <span id="status-badge-text">AKSES DIISOLIR</span>
                     </span>
                 </div>
             </div>
         </header>
 
         <!-- Main Warning Card -->
-        <section class="alert-card">
+        <section class="alert-card" id="alert-card">
             <div class="alert-icon-wrap">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
@@ -98,40 +98,286 @@
             </div>
         </section>
 
-        <!-- Verified Section (Bank Accounts & WhatsApp) - Hanya Muncul Setelah Pelanggan Terverifikasi -->
+        <!-- Verified Section - Hanya Muncul Setelah Pelanggan Terverifikasi (atau ?tenantId= eksplisit) -->
         <div id="verified-section" class="verified-section hidden">
-            <!-- Payment Methods Card -->
-            <section class="payment-card">
+
+            <!-- Loading Payment Methods -->
+            <section id="payment-loading-card" class="gateway-card hidden">
+                <div class="loading-box">
+                    <div class="spinner"></div>
+                    <span>Memuat saluran pembayaran yang tersedia...</span>
+                </div>
+            </section>
+
+            <!-- Cara A: Pilihan Cara Pembayaran (Otomatis vs Transfer Bank Manual) -->
+            <section id="payment-type-selector" class="gateway-card hidden">
                 <div class="card-header-sm">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <rect x="2" y="5" width="20" height="14" rx="2"></rect>
                         <line x1="2" y1="10" x2="22" y2="10"></line>
                     </svg>
-                    <h3>Rekening Resmi Pembayaran</h3>
+                    <h3>Pilih Cara Pembayaran</h3>
                 </div>
+                <p class="selector-subtitle">Pilih metode pelunasan tagihan yang paling nyaman untuk Anda:</p>
 
-                <!-- Dynamic Banks Container -->
-                <div id="banks-container" class="banks-container"></div>
+                <div class="method-type-list">
+                    <!-- Option 1: Payment Gateway (Otomatis) -->
+                    <button type="button" id="btn-choose-gateway" class="method-type-card method-type-gateway">
+                        <div class="method-icon-box method-icon-amber">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                            </svg>
+                        </div>
+                        <div class="method-type-content">
+                            <div class="method-type-top">
+                                <span class="method-type-title">Pembayaran Otomatis</span>
+                                <span class="method-badge badge-green">Instan 24 Jam</span>
+                            </div>
+                            <p class="method-type-desc">QRIS, Virtual Account (BCA, BRI, Mandiri, BNI), E-Wallet & Minimarket. Isolir terbuka otomatis.</p>
+                        </div>
+                        <svg class="method-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </button>
+
+                    <!-- Option 2: Transfer Bank Manual -->
+                    <button type="button" id="btn-choose-manual" class="method-type-card method-type-manual">
+                        <div class="method-icon-box method-icon-orange">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="3" y1="22" x2="21" y2="22"></line>
+                                <line x1="6" y1="18" x2="6" y2="11"></line>
+                                <line x1="10" y1="18" x2="10" y2="11"></line>
+                                <line x1="14" y1="18" x2="14" y2="11"></line>
+                                <line x1="18" y1="18" x2="18" y2="11"></line>
+                                <polygon points="12 2 20 7 4 7"></polygon>
+                            </svg>
+                        </div>
+                        <div class="method-type-content">
+                            <div class="method-type-top">
+                                <span class="method-type-title">Transfer Bank Manual</span>
+                                <span class="method-badge badge-orange">Rekening Resmi</span>
+                            </div>
+                            <p class="method-type-desc">Transfer langsung ke rekening resmi pengelola internet & konfirmasi bukti bayar via WhatsApp.</p>
+                        </div>
+                        <svg class="method-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </button>
+                </div>
             </section>
 
-            <!-- Action Confirmation & WhatsApp -->
-            <section class="action-card">
-                <div class="card-header-sm">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                    <h3>Konfirmasi Pembayaran</h3>
+            <!-- Payment Gateway: Daftar Channel Aktif Member -->
+            <section id="gateway-channels-view" class="gateway-card hidden">
+                <div class="card-header-between">
+                    <div class="card-header-sm no-mb">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                        <h3>Pilih Saluran Pembayaran</h3>
+                    </div>
+                    <button type="button" id="btn-back-from-channels" class="btn-back-method hidden">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                        <span>Ganti Metode</span>
+                    </button>
                 </div>
-                <p class="action-text" id="isolir-note">
-                    Setelah Anda menyelesaikan transfer, silakan klik tombol di bawah untuk mengirimkan bukti transfer via WhatsApp agar admin/sistem dapat memulihkan akses internet Anda segera.
-                </p>
-                <a href="#" id="btn-wa" target="_blank" rel="noopener noreferrer" class="btn-wa">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.587 1.961.947 3.01.948 3.182 0 5.768-2.587 5.769-5.766.001-3.182-2.585-5.769-5.768-5.769zm10.211 5.741c-.004 5.642-4.591 10.229-10.232 10.229-1.785 0-3.511-.466-5.039-1.348l-5.617 1.472 1.498-5.474c-.968-1.583-1.478-3.398-1.477-5.263.004-5.642 4.591-10.23 10.232-10.23 5.64 0 10.226 4.588 10.231 10.23l.004.384z"/>
+                <p class="selector-subtitle">Pilih saluran pembayaran otomatis di bawah. Setelah dibayar, layanan internet aktif secara otomatis.</p>
+
+                <!-- Gateway Error / Min Amount Notice -->
+                <div id="gateway-error" class="check-error hidden">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
                     </svg>
-                    <span>Konfirmasi via WhatsApp</span>
+                    <span id="gateway-error-text"></span>
+                </div>
+
+                <!-- Creating Transaction Spinner -->
+                <div id="gateway-creating" class="loading-box hidden">
+                    <div class="spinner"></div>
+                    <span>Membuat kode pembayaran...</span>
+                </div>
+
+                <!-- Dynamic Grouped Channels List -->
+                <div id="channels-container" class="channels-container"></div>
+
+                <!-- Shortcut to Manual Transfer -->
+                <button type="button" id="btn-switch-to-manual" class="btn-switch-method hidden">
+                    Pindah ke Transfer Bank Manual (Rekening Resmi)
+                </button>
+            </section>
+
+            <!-- Payment Gateway: Detail Transaksi (QRIS / VA / E-Wallet + Instruksi + Polling Status) -->
+            <section id="gateway-detail-view" class="gateway-card hidden">
+                <div class="card-header-between">
+                    <div class="card-header-sm no-mb">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                            <line x1="2" y1="10" x2="22" y2="10"></line>
+                        </svg>
+                        <h3 id="tx-method-name">Detail Pembayaran</h3>
+                    </div>
+                    <button type="button" id="btn-back-from-detail" class="btn-back-method">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                        <span>Saluran Lain</span>
+                    </button>
+                </div>
+
+                <div class="tx-summary-box">
+                    <span class="tx-label">Total yang Harus Dibayar</span>
+                    <div class="tx-amount" id="tx-amount">Rp 0</div>
+                    <div class="tx-fee-info hidden" id="tx-fee-info"></div>
+                    <div class="tx-ref-line">No. Referensi: <strong id="tx-reference">-</strong></div>
+
+                    <div class="tx-status-row">
+                        <span class="tx-status-pill" id="tx-status-pill">
+                            <span class="tx-status-dot"></span>
+                            <span id="tx-status-text">Menunggu Pembayaran</span>
+                        </span>
+                        <button type="button" id="btn-check-status" class="btn-check-status">
+                            Cek Status
+                        </button>
+                    </div>
+                </div>
+
+                <!-- QRIS Container (Local Canvas from qr_string + fallback img qr_url) -->
+                <div id="tx-qris-box" class="tx-pay-area hidden">
+                    <p class="tx-pay-title">Scan QR Code QRIS di bawah ini</p>
+                    <div class="qris-frame">
+                        <canvas id="tx-qris-canvas" class="hidden"></canvas>
+                        <img id="tx-qris-img" class="hidden" alt="QRIS Pembayaran">
+                    </div>
+                    <p class="tx-pay-hint">Dapat di-scan melalui BCA Mobile, BRImo, Livin' by Mandiri, GoPay, OVO, DANA, ShopeePay, dan semua aplikasi berlogo QRIS.</p>
+                    <button type="button" id="btn-download-qr" class="btn-secondary-action hidden">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Simpan Gambar QR</span>
+                    </button>
+                </div>
+
+                <!-- Virtual Account / Convenience Store Code Container -->
+                <div id="tx-paycode-box" class="tx-pay-area hidden">
+                    <p class="tx-pay-title" id="tx-paycode-label">Nomor Virtual Account / Kode Bayar</p>
+                    <div class="paycode-display">
+                        <span id="tx-paycode-value">-</span>
+                    </div>
+                    <button type="button" id="btn-copy-paycode" class="btn-primary-action">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Salin Nomor / Kode Bayar</span>
+                    </button>
+                </div>
+
+                <!-- E-Wallet Redirect Container -->
+                <div id="tx-ewallet-box" class="tx-pay-area hidden">
+                    <p class="tx-pay-title">Lanjutkan Pembayaran via Aplikasi</p>
+                    <p class="tx-pay-hint">Klik tombol di bawah untuk membuka halaman pembayaran resmi E-Wallet Anda.</p>
+                    <a href="#" id="btn-tx-ewallet" target="_blank" rel="noopener noreferrer" class="btn-primary-action btn-ewallet-link">
+                        <span>Buka Aplikasi Pembayaran</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                        </svg>
+                    </a>
+                </div>
+
+                <!-- Expiry Time -->
+                <div class="tx-expiry-row">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Batas Waktu: <strong id="tx-expiry">-</strong></span>
+                </div>
+
+                <!-- Secondary Checkout URL Fallback -->
+                <a href="#" id="btn-tx-checkout-fallback" target="_blank" rel="noopener noreferrer" class="btn-checkout-fallback hidden">
+                    Buka Halaman Pembayaran Tripay ↗
+                </a>
+
+                <!-- Payment Instructions Accordion -->
+                <div id="tx-instructions-wrap" class="tx-instructions-wrap hidden">
+                    <h4 class="tx-instructions-heading">Instruksi Pembayaran</h4>
+                    <div id="tx-instructions-list" class="tx-instructions-list"></div>
+                </div>
+            </section>
+
+            <!-- Payment Gateway: Layar Sukses Lunas -->
+            <section id="gateway-success-view" class="gateway-card success-card hidden">
+                <div class="success-icon-wrap">
+                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+                <h3 class="success-title">Pembayaran Berhasil!</h3>
+                <p class="success-desc">
+                    Terima kasih, tagihan internet Anda telah lunas. Sistem sedang memulihkan akses internet Anda secara otomatis. Tunggu 1–2 menit lalu sambungkan ulang WiFi/router jika diperlukan.
+                </p>
+                <a href="#" id="btn-wa-success" target="_blank" rel="noopener noreferrer" class="btn-secondary-action hidden">
+                    Internet belum aktif? Hubungi CS via WhatsApp
                 </a>
             </section>
+
+            <!-- Transfer Bank Manual View (ISOLIR_BANKS + Konfirmasi WhatsApp) -->
+            <div id="manual-transfer-view" class="manual-transfer-view">
+                <!-- Payment Methods Card -->
+                <section class="payment-card" id="payment-card">
+                    <div class="card-header-between">
+                        <div class="card-header-sm no-mb">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                                <line x1="2" y1="10" x2="22" y2="10"></line>
+                            </svg>
+                            <h3>Rekening Resmi Pembayaran</h3>
+                        </div>
+                        <button type="button" id="btn-back-from-manual" class="btn-back-method hidden">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                            <span>Ganti Metode</span>
+                        </button>
+                    </div>
+
+                    <button type="button" id="btn-switch-to-gateway" class="btn-switch-gateway hidden">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                        <span>Gunakan Pembayaran Otomatis (QRIS / VA)</span>
+                    </button>
+
+                    <!-- Dynamic Banks Container (ISOLIR_BANKS) -->
+                    <div id="banks-container" class="banks-container"></div>
+                </section>
+
+                <!-- Action Confirmation & WhatsApp -->
+                <section class="action-card" id="action-card">
+                    <div class="card-header-sm">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <h3>Konfirmasi Pembayaran</h3>
+                    </div>
+                    <p class="action-text" id="isolir-note">
+                        Setelah Anda menyelesaikan transfer, silakan klik tombol di bawah untuk mengirimkan bukti transfer via WhatsApp agar admin/sistem dapat memulihkan akses internet Anda segera.
+                    </p>
+                    <a href="#" id="btn-wa" target="_blank" rel="noopener noreferrer" class="btn-wa">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.587 1.961.947 3.01.948 3.182 0 5.768-2.587 5.769-5.766.001-3.182-2.585-5.769-5.768-5.769zm10.211 5.741c-.004 5.642-4.591 10.229-10.232 10.229-1.785 0-3.511-.466-5.039-1.348l-5.617 1.472 1.498-5.474c-.968-1.583-1.478-3.398-1.477-5.263.004-5.642 4.591-10.23 10.232-10.23 5.64 0 10.226 4.588 10.231 10.23l.004.384z"/>
+                        </svg>
+                        <span>Konfirmasi via WhatsApp</span>
+                    </a>
+                </section>
+            </div>
         </div>
 
         <!-- Footer -->
@@ -143,6 +389,7 @@
     <!-- Copy Toast Notification -->
     <div id="toast" class="toast hidden">Nomor rekening berhasil disalin!</div>
 
+    <script src="qrcode.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
